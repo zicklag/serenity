@@ -19,14 +19,10 @@ use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::error::Error as TungsteniteError;
 use tokio_tungstenite::tungstenite::protocol::{
-    CloseFrame as TungsteniteCloseFrame,
-    WebSocketConfig,
+    CloseFrame as TungsteniteCloseFrame, WebSocketConfig,
 };
 use tokio_tungstenite::{
-    MaybeTlsStream,
-    WebSocketStream,
-    client_async_tls_with_config,
-    connect_async_with_config,
+    MaybeTlsStream, WebSocketStream, client_async_tls_with_config, connect_async_with_config,
 };
 #[cfg(feature = "tracing_instrument")]
 use tracing::instrument;
@@ -36,12 +32,7 @@ use url::{Host, Url};
 use zstd::stream::write::Decoder as ZstdWriter;
 
 use super::{
-    ActivityData,
-    ChunkGuildFilter,
-    CloseFrame,
-    GatewayError,
-    GatewayTransportError,
-    PresenceData,
+    ActivityData, ChunkGuildFilter, CloseFrame, GatewayError, GatewayTransportError, PresenceData,
     TransportCompression,
 };
 use crate::constants::{self, Opcode};
@@ -144,9 +135,7 @@ impl Compression {
 
     fn inflate(&mut self, slice: &[u8]) -> Result<Option<&[u8]>> {
         match self {
-            Compression::Payload {
-                decompressed,
-            } => {
+            Compression::Payload { decompressed } => {
                 decompressed.clear();
                 decompressed.reserve(Self::DECOMPRESSED_CAPACITY);
 
@@ -159,10 +148,7 @@ impl Compression {
             },
 
             #[cfg(feature = "transport_compression_zlib")]
-            Compression::Zlib {
-                decoder,
-                compressed,
-            } => {
+            Compression::Zlib { decoder, compressed } => {
                 use std::io::Write;
 
                 const ZLIB_SUFFIX: [u8; 4] = [0x00, 0x00, 0xFF, 0xFF];
@@ -187,9 +173,7 @@ impl Compression {
             },
 
             #[cfg(feature = "transport_compression_zstd")]
-            Compression::Zstd {
-                decoder,
-            } => {
+            Compression::Zstd { decoder } => {
                 use std::io::Write;
 
                 decoder.get_mut().clear();
@@ -208,9 +192,7 @@ impl Compression {
 impl From<TransportCompression> for Compression {
     fn from(value: TransportCompression) -> Self {
         match value {
-            TransportCompression::None => Compression::Payload {
-                decompressed: Vec::new(),
-            },
+            TransportCompression::None => Compression::Payload { decompressed: Vec::new() },
 
             #[cfg(feature = "transport_compression_zlib")]
             TransportCompression::Zlib => Compression::Zlib {
@@ -261,10 +243,7 @@ impl WsClient {
         }
         .map_err(transport_err_to_lib)?;
 
-        Ok(Self {
-            stream,
-            compression: compression.into(),
-        })
+        Ok(Self { stream, compression: compression.into() })
     }
 
     async fn connect_through_proxy(target: &Url, proxy: &Url) -> Result<TcpStream> {
@@ -272,12 +251,6 @@ impl WsClient {
             return Err(Error::Io(IoError::new(
                 ErrorKind::Unsupported,
                 "only HTTP proxies are supported",
-            )));
-        }
-        if proxy.password().is_some() {
-            return Err(Error::Io(IoError::new(
-                ErrorKind::Unsupported,
-                "password authentication over HTTP is unsupported",
             )));
         }
 
@@ -303,6 +276,9 @@ impl WsClient {
                 let mut encoder = EncoderWriter::new(&mut header, &BASE64_STANDARD);
                 encoder.write_all(&username_bytes)?;
                 encoder.write_all(b":")?;
+                if let Some(pass) = proxy.password() {
+                    encoder.write_all(pass.as_bytes())?;
+                }
                 encoder.finish()?;
             }
             request = request.header(PROXY_AUTHORIZATION, header);
@@ -427,9 +403,7 @@ impl WsClient {
 
         self.send_json(&WebSocketMessage {
             op: Opcode::RequestSoundboardSounds,
-            d: WebSocketMessageData::SoundboardSounds {
-                guild_ids,
-            },
+            d: WebSocketMessageData::SoundboardSounds { guild_ids },
         })
         .await
     }
@@ -447,10 +421,7 @@ impl WsClient {
 
         self.send_json(&WebSocketMessage {
             op: Opcode::RequestChannelInfo,
-            d: WebSocketMessageData::ChannelInfo {
-                guild_id,
-                fields,
-            },
+            d: WebSocketMessageData::ChannelInfo { guild_id, fields },
         })
         .await
     }
@@ -553,11 +524,7 @@ impl WsClient {
 
         self.send_json(&WebSocketMessage {
             op: Opcode::Resume,
-            d: WebSocketMessageData::Resume {
-                session_id,
-                token,
-                seq,
-            },
+            d: WebSocketMessageData::Resume { session_id, token, seq },
         })
         .await
     }
